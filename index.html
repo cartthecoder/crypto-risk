@@ -113,7 +113,7 @@ a{color:inherit}
     <div id="levels">
       <h2 id="lvH">Price at each risk level today</h2>
       <p class="small">What it would need to trade at today to show each risk reading, holding the long average steady. Approximate.</p>
-      <table><thead><tr><th>Risk</th><th id="lvC">Price</th><th>vs today</th><th>Time spent</th></tr></thead><tbody id="tbl"></tbody></table>
+      <table><thead><tr><th>Risk</th><th id="lvC">Price</th><th>vs today</th><th>Time at or below</th></tr></thead><tbody id="tbl"></tbody></table>
       <p class="small" id="lvNote"></p>
     </div>
     <div id="method">
@@ -236,15 +236,15 @@ function summary(){
   $('sPrice').textContent=money(P[i]);$('sPriceL').textContent=m.cap?'Market cap':m.pts?'Index level':m.short+' price';
   $('s30').textContent=(dr>=0?'+':'−')+Math.abs(dr).toFixed(2);
   const ath=Math.max(...P);$('sAth').textContent=P[i]>=ath?'At high':Math.round((1-P[i]/ath)*100)+'%';
-  // Each row covers the readings nearest to its level (halfway to the next row), so the time-spent column adds up to 100%.
+  // Last column: share of all days with a reading at or below the row's level (a running total).
   const lvls=[];for(let k=10;k>=0;k--){if(m.blend&&(k===0||k===10))continue;lvls.push(k/10)}
   const vals=R.filter(v=>v!=null),tot=vals.length;
   const rows=lvls.map((lv,j)=>{const hiB=j===0?Infinity:(lv+lvls[j-1])/2,loB=j===lvls.length-1?-Infinity:(lv+lvls[j+1])/2;
-    const share=vals.filter(v=>v>=loB&&v<hiB).length/tot*100,p=priceAtRisk(i,lv),cur=r>=loB&&r<hiB;
+    const share=vals.filter(v=>v<=lv+1e-9).length/tot*100,p=priceAtRisk(i,lv),cur=r>=loB&&r<hiB;
     return`<tr class="${cur?'now':''}"><td><span class="sw" style="background:${col(lv)}"></span>${lv.toFixed(1)}</td><td>${money(p)}</td><td>${p>=P[i]?'+':'−'}${Math.abs((p/P[i]-1)*100).toFixed(0)}%</td><td>${share>0&&share<1?'&lt;1':share.toFixed(0)}%</td></tr>`});
   $('tbl').innerHTML=rows.join('');
   const first=D[R.findIndex(v=>v!=null)];
-  $('lvNote').textContent=`Time spent: the share of all days since ${fdate(first)} whose risk reading was closest to that level.`;
+  $('lvNote').textContent=`Time at or below: the share of all days since ${fdate(first)} with a risk reading at or below that level.`;
   const unit=m.cap?'Market cap':m.pts?'Index level':'Price';
   $('lvH').textContent=`${unit} at each risk level today`;$('lvC').textContent=unit;
   $('lblP').textContent=m.cap?'Total market cap (USD, log scale), coloured by risk':m.pts?`${m.label} (log scale), coloured by risk`:`${m.short} price (USD, log scale), coloured by risk`;
