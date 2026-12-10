@@ -142,8 +142,8 @@ const DAY=864e5;
 const META={
   btc:{label:'Bitcoin',short:'BTC',N:374,E:0.5,gen:"Bitcoin's first block",what:'price',binance:'BTCUSDT',
     note:'',src:'Prices: Coin Metrics community data (Jul 2010 to Aug 2017) and Binance BTC/USDT daily closes (Aug 2017 on).'},
-  eth:{label:'Ethereum',short:'ETH',N:374,E:0.3,gen:"Ethereum's launch",what:'price',binance:'ETHUSDT',
-    note:'Ethereum has a shorter history, so its scale rests on fewer cycles and moves more when a new extreme arrives.',src:'Prices: Coin Metrics community data (Aug 2015 to Aug 2017) and Binance ETH/USDT daily closes (Aug 2017 on).'},
+  eth:{label:'Ethereum',short:'ETH',N:374,E:0.7,gen:"Ethereum's launch",what:'price',binance:'ETHUSDT',
+    note:'Ethereum uses a stronger diminishing-returns adjustment than Bitcoin (0.7). With a weaker one, its 94% crash in 2018 set the floor so deep that later bear markets such as 2022 never read near 0. Its history is also shorter, so its scale moves more when a new extreme arrives.',src:'Prices: Coin Metrics community data (Aug 2015 to Aug 2017) and Binance ETH/USDT daily closes (Aug 2017 on).'},
   total:{label:'Crypto market cap',short:'Market cap',N:374,E:0.5,gen:"Bitcoin's first block",what:'total market cap',cap:true,
     note:'',src:''},
   spx:{label:'S&P 500',short:'S&P 500',N:374,E:0,blend:true,what:'the index level',pts:true,
@@ -155,6 +155,8 @@ const META={
 };
 let A='btc',N,E,W=0.5,RANGE='all',HOVER=-1,live=false;
 let store={};try{store=JSON.parse(localStorage.getItem('cryptoRisk')||'{}')}catch(e){}
+// v2: ETH's default exponent changed from 0.3 to 0.7. Earlier versions saved the defaults themselves, so drop saved ETH settings once.
+if(store.v!==2){delete store.eth;store.v=2}
 let D=[],P=[],R=[],S=[],T=[],LO=0,HI=1,GEN=0;
 const STOPS=[[0,[37,99,235]],[.2,[14,165,233]],[.4,[34,197,94]],[.6,[234,179,8]],[.8,[249,115,22]],[1,[220,38,38]]];
 function col(r,a=1){r=Math.max(0,Math.min(1,r));let i=1;while(i<STOPS.length-1&&r>STOPS[i][0])i++;const[a0,c0]=STOPS[i-1],[a1,c1]=STOPS[i];const t=(r-a0)/(a1-a0);return`rgba(${c0.map((v,k)=>Math.round(v+(c1[k]-v)*t))},${a})`}
@@ -257,7 +259,9 @@ function summary(){
   const B=window.RISK_DATA.assets[A];
   $('src').textContent=`${m.src} Saved history runs to ${fdate(Date.parse(B.start)+(B.v.length-1)*DAY)}${live?'; newer days fetched live from Binance':''}. Last day may be an unfinished candle.`;
 }
-function save(){store.A=A;store.R=RANGE;store[A]={N,E,W};try{localStorage.setItem('cryptoRisk',JSON.stringify(store))}catch(e){}}
+function save(){store.A=A;store.R=RANGE;const m=META[A];
+  // Keep only settings the viewer actually changed, so future default changes still reach them.
+  if(N!==m.N||E!==m.E||W!==(m.W??0.5))store[A]={N,E,W};else delete store[A];try{localStorage.setItem('cryptoRisk',JSON.stringify(store))}catch(e){}}
 function all(){compute();summary();draw()}
 
 function pick(a){
